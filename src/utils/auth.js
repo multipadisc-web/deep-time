@@ -1,11 +1,13 @@
 import axios from "axios";
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
+const apiBaseUrl = "/api";
 
 export const clearAuth = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("username");
 };
+
+export const getToken = () => localStorage.getItem("token");
 
 export const verifyToken = async (token) => {
   if (!token) {

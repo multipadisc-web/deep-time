@@ -9,7 +9,11 @@ const props = defineProps({
   /** All-time total minutes */
   totalMinutes: { type: Number, default: 0 },
   /** User's daily goal */
-  dailyGoal: { type: Number, default: 240 }
+  dailyGoal: { type: Number, default: 240 },
+  /** 0=Sunday, 1=Monday */
+  weekStart: { type: Number, default: 1 },
+  /** Map of subject name -> color */
+  subjectColors: { type: Object, default: () => ({}) }
 });
 
 const totalHours = computed(() => Math.floor(props.totalMinutes / 60));
@@ -34,7 +38,10 @@ const subjectBarWidth = (minutes) => {
   return (minutes / subjectMax.value) * 100;
 };
 
-const subjectColor = (index) => {
+const subjectColor = (name, index) => {
+  if (props.subjectColors && props.subjectColors[name]) {
+    return { background: props.subjectColors[name] };
+  }
   const colors = [
     "bg-blue-400/50",
     "bg-indigo-400/50",
@@ -46,6 +53,21 @@ const subjectColor = (index) => {
   ];
   return colors[index % colors.length];
 };
+
+const sortedWeekly = computed(() => {
+  const days = [...props.weekly];
+  // Days already come from backend as Mon-Sun (day_label: 一,二,...日)
+  // If weekStart is Sunday (0), rotate to show Sun first
+  if (props.weekStart === 0) {
+    // move Sunday to front
+    const sunIdx = days.findIndex(d => d.day_label === "日");
+    if (sunIdx >= 0) {
+      const sun = days.splice(sunIdx, 1)[0];
+      days.unshift(sun);
+    }
+  }
+  return days;
+});
 </script>
 
 <template>
@@ -60,7 +82,7 @@ const subjectColor = (index) => {
     <div>
       <p class="mb-5 text-xs tracking-wider text-slate-500">七日轨迹</p>
       <div class="flex items-end justify-between gap-1 h-28">
-        <div v-for="(day, i) in weekly" :key="day.date" class="flex flex-1 flex-col items-center gap-1.5">
+        <div v-for="(day, i) in sortedWeekly" :key="day.date" class="flex flex-1 flex-col items-center gap-1.5">
           <span class="text-[10px] text-slate-500 tabular-nums">
             {{ day.total_minutes > 0 ? Math.floor(day.total_minutes / 60) + 'h' : '' }}
           </span>
@@ -89,9 +111,9 @@ const subjectColor = (index) => {
           <span class="w-20 shrink-0 text-right text-sm text-slate-300">{{ s.name }}</span>
           <div class="h-2 flex-1 rounded-full bg-white/[0.04] overflow-hidden">
             <div
-              :class="subjectColor(i)"
+              :class="typeof subjectColor(s.name, i) === 'string' ? subjectColor(s.name, i) : ''"
               class="h-full rounded-full transition-all duration-500 ease-out"
-              :style="{ width: subjectBarWidth(s.minutes) + '%' }"
+              :style="{ width: subjectBarWidth(s.minutes) + '%', ...(typeof subjectColor(s.name, i) === 'object' ? subjectColor(s.name, i) : {}) }"
             ></div>
           </div>
           <span class="w-12 shrink-0 text-right text-xs tabular-nums text-slate-500">{{ Math.floor(s.minutes / 60) }}h {{ s.minutes % 60 }}m</span>

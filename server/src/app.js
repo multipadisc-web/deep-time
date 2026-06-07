@@ -4,6 +4,8 @@ import authRoutes from "./routes/authRoutes.js";
 import studyRoutes from "./routes/studyRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
+import achievementRoutes from "./routes/achievementRoutes.js";
+import presenceRoutes from "./routes/presenceRoutes.js";
 
 const app = express();
 
@@ -24,6 +26,22 @@ app.use(
 
 app.use(express.json({ limit: "1mb" }));
 
+// ── Production: serve built frontend ──
+import { existsSync } from "fs";
+import { dirname, join } from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const distPath = join(__dirname, "..", "..", "dist");
+
+if (existsSync(distPath)) {
+  app.use(express.static(distPath));
+  // SPA fallback — serve index.html for all non-API routes
+  app.get(/^\/(?!api\/).*/, (req, res) => {
+    res.sendFile(join(distPath, "index.html"));
+  });
+}
+
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
@@ -35,6 +53,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/study", studyRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/stats", statsRoutes);
+app.use("/api/achievements", achievementRoutes);
+app.use("/api/presence", presenceRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

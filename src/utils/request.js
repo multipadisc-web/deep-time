@@ -3,7 +3,9 @@ import router from "../router";
 import { clearAuth } from "./auth";
 
 const request = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api",
+  // In production, both frontend & API are on the same origin → relative /api
+  // In dev, Vite proxy forwards /api → localhost:3000 (see vite.config.js)
+  baseURL: "/api",
   timeout: 30000,
   headers: {
     "Content-Type": "application/json"

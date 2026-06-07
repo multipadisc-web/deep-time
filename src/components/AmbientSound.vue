@@ -2,10 +2,15 @@
 import { ref, onBeforeUnmount, watch } from "vue";
 
 const SOUND_DEFS = [
-  { id: "rain",  label: "雨声",  emoji: "🌧" },
-  { id: "ocean", label: "潮汐",  emoji: "🌊" },
-  { id: "fire",  label: "篝火",  emoji: "🔥" },
-  { id: "wind",  label: "竹风",  emoji: "🍃" }
+  { id: "rain",      label: "雨声",   emoji: "🌧" },
+  { id: "ocean",     label: "潮汐",   emoji: "🌊" },
+  { id: "fire",      label: "篝火",   emoji: "🔥" },
+  { id: "wind",      label: "竹风",   emoji: "🍃" },
+  { id: "keyboard",  label: "键盘",   emoji: "⌨️" },
+  { id: "page",      label: "翻书",   emoji: "📖" },
+  { id: "cafe",      label: "咖啡馆", emoji: "☕" },
+  { id: "birds",     label: "鸟鸣",   emoji: "🐦" },
+  { id: "heartbeat", label: "心跳",   emoji: "💓" }
 ];
 
 const expanded = ref(false);
@@ -98,6 +103,90 @@ const BUILDER = {
     s.connect(lp).connect(g).connect(master);
     s.start(0);
     return { gain: g, kill() { try { s.stop(); lfo.stop(); } catch {} } };
+  },
+  keyboard(c) {
+    const g = c.createGain(); g.gain.value = 0;
+    // Bandpassed clicks simulating key presses
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2800; bp.Q.value = 4;
+    const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 600;
+    const s = c.createBufferSource(); s.buffer = noiseBuf(c, 1.2); s.loop = true;
+    const ampMod = c.createOscillator(); ampMod.type = "square"; ampMod.frequency.value = 8;
+    const ampGain = c.createGain(); ampGain.gain.value = 0.5;
+    ampMod.connect(ampGain).connect(g.gain);
+    ampMod.start(0);
+    // Mix dry and click
+    const dry = c.createGain(); dry.gain.value = 0.25;
+    s.connect(hp).connect(bp).connect(ampGain);
+    s.connect(dry).connect(g);
+    s.start(0);
+    return { gain: g, kill() { try { s.stop(); ampMod.stop(); } catch {} } };
+  },
+  page(c) {
+    const g = c.createGain(); g.gain.value = 0;
+    // Low swish noise with slow modulation
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 600;
+    const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 120;
+    const s = c.createBufferSource(); s.buffer = noiseBuf(c, 3); s.loop = true;
+    const lfo = c.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 0.22;
+    const la = c.createGain(); la.gain.value = 0.7;
+    lfo.connect(la).connect(g.gain);
+    lfo.start(0);
+    s.connect(hp).connect(lp).connect(g).connect(master);
+    s.start(0);
+    return { gain: g, kill() { try { s.stop(); lfo.stop(); } catch {} } };
+  },
+  cafe(c) {
+    const g = c.createGain(); g.gain.value = 0;
+    // Murmured mid-range noise — simulate distant chatter
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 700; bp.Q.value = 1.5;
+    const s = c.createBufferSource(); s.buffer = noiseBuf(c, 5); s.loop = true;
+    const lfo = c.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 0.05;
+    const la = c.createGain(); la.gain.value = 0.35;
+    lfo.connect(la).connect(bp.frequency);
+    lfo.start(0);
+    const tlfo = c.createOscillator(); tlfo.type = "sine"; tlfo.frequency.value = 0.09;
+    const tla = c.createGain(); tla.gain.value = 0.3;
+    tlfo.connect(tla).connect(g.gain);
+    tlfo.start(0);
+    s.connect(bp).connect(g).connect(master);
+    s.start(0);
+    return { gain: g, kill() { try { s.stop(); lfo.stop(); tlfo.stop(); } catch {} } };
+  },
+  birds(c) {
+    const g = c.createGain(); g.gain.value = 0;
+    // High-pitched intermittent chirps via bandpass modulation
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3500; bp.Q.value = 8;
+    const s = c.createBufferSource(); s.buffer = noiseBuf(c, 2); s.loop = true;
+    const chirpMod = c.createOscillator(); chirpMod.type = "sine"; chirpMod.frequency.value = 4;
+    const cg = c.createGain(); cg.gain.value = 0.8;
+    chirpMod.connect(cg).connect(g.gain);
+    chirpMod.start(0);
+    // Secondary slower rhythm
+    const slowMod = c.createOscillator(); slowMod.type = "sine"; slowMod.frequency.value = 0.15;
+    const sg = c.createGain(); sg.gain.value = 0.25;
+    slowMod.connect(sg).connect(bp.frequency);
+    slowMod.start(0);
+    s.connect(bp).connect(g).connect(master);
+    s.start(0);
+    return { gain: g, kill() { try { s.stop(); chirpMod.stop(); slowMod.stop(); } catch {} } };
+  },
+  heartbeat(c) {
+    const g = c.createGain(); g.gain.value = 0;
+    // Very low frequency double-pulse
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 50;
+    const s = c.createBufferSource(); s.buffer = noiseBuf(c, 2); s.loop = true;
+    const pulseMod = c.createOscillator(); pulseMod.type = "sine"; pulseMod.frequency.value = 1.1;
+    const pg = c.createGain(); pg.gain.value = 0.9;
+    pulseMod.connect(pg).connect(g.gain);
+    pulseMod.start(0);
+    // Double-beat: quick second pulse
+    const doubleMod = c.createOscillator(); doubleMod.type = "sine"; doubleMod.frequency.value = 0.55;
+    const dg = c.createGain(); dg.gain.value = 0.4;
+    doubleMod.connect(dg).connect(pg.gain);
+    doubleMod.start(0);
+    s.connect(lp).connect(g).connect(master);
+    s.start(0);
+    return { gain: g, kill() { try { s.stop(); pulseMod.stop(); doubleMod.stop(); } catch {} } };
   }
 };
 
