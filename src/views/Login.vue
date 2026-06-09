@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import FluidBackground from "../components/FluidBackground.vue";
 import AmbientOverlay from "../components/AmbientOverlay.vue";
+import WaveformTree from "../components/WaveformTree.vue";
 import request from "../utils/request";
 
 const router = useRouter();
@@ -13,6 +14,7 @@ const loading = ref(false);
 const errorMessage = ref("");
 const burstKey = ref(0);
 const showBurst = ref(false);
+const isRegister = ref(false);
 
 const triggerBurst = () => {
   burstKey.value += 1;
@@ -22,7 +24,12 @@ const triggerBurst = () => {
   }, 620);
 };
 
-const login = async () => {
+const toggleMode = () => {
+  isRegister.value = !isRegister.value;
+  errorMessage.value = "";
+};
+
+const submit = async () => {
   errorMessage.value = "";
 
   if (!username.value.trim() || !password.value) {
@@ -34,7 +41,8 @@ const login = async () => {
   loading.value = true;
 
   try {
-    const response = await request.post("/auth/login", {
+    const endpoint = isRegister.value ? "/auth/register" : "/auth/login";
+    const response = await request.post(endpoint, {
       username: username.value.trim(),
       password: password.value
     });
@@ -56,14 +64,16 @@ const login = async () => {
   <main class="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#02040a] px-5 text-slate-100">
     <FluidBackground />
     <AmbientOverlay :layers="['horizon-line']" />
+    <WaveformTree />
 
     <section class="relative z-10 w-full max-w-sm animate-[fade-in-up_0.6s_ease-out] rounded-[8px] border border-white/10 bg-white/[0.026] p-6 shadow-[0_0_72px_rgba(59,130,246,0.12)] backdrop-blur-2xl md:max-w-md md:p-8">
       <div class="mb-7">
         <p class="mb-3 text-[11px] tracking-[0.18em] text-blue-200/60">静水流深</p>
         <h1 class="text-3xl font-black tracking-normal text-white md:text-[34px]">深时</h1>
+        <p class="mt-2 text-xs text-slate-500">{{ isRegister ? '初入此门 · 刻下你的名号' : '已识此门 · 以密钥解构而入' }}</p>
       </div>
 
-      <form class="space-y-4" @submit.prevent="login">
+      <form class="space-y-4" @submit.prevent="submit">
         <label class="block">
           <span class="mb-2 block text-xs text-slate-400">名号</span>
           <input
@@ -98,8 +108,17 @@ const login = async () => {
             :key="burstKey"
             class="pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-blue-300/40 animate-glow-burst"
           ></span>
-          {{ loading ? "正在穿越入口" : "解构并进入" }}
+          {{ loading ? (isRegister ? "正在铭刻名号" : "正在穿越入口") : (isRegister ? "铭刻名号 · 入此门" : "解构并进入") }}
         </button>
+
+        <p class="pt-2 text-center text-xs text-slate-500">
+          {{ isRegister ? '已有名号？' : '初来乍到？' }}
+          <button
+            type="button"
+            class="text-blue-300/80 hover:text-blue-200 underline underline-offset-2 transition"
+            @click="toggleMode"
+          >{{ isRegister ? '解构并进入' : '铭刻你的名号' }}</button>
+        </p>
       </form>
     </section>
   </main>
